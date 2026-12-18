@@ -229,7 +229,11 @@ class PropertyDetailView extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 12),
-                RoomHotspotCanvas(floorplan: property.floorplan),
+                RoomHotspotCanvas(
+                  floorplan: property.floorplan,
+                  latitudeDeg: property.latitude,
+                  longitudeDeg: property.longitude,
+                ),
                 const SizedBox(height: 24),
 
                 // Amenities
@@ -401,7 +405,11 @@ class PropertyDetailView extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 8),
-                RoomHotspotCanvas(floorplan: property.floorplan),
+                RoomHotspotCanvas(
+                  floorplan: property.floorplan,
+                  latitudeDeg: property.latitude,
+                  longitudeDeg: property.longitude,
+                ),
                 const SizedBox(height: 16),
                 Text(
                   'Key Amenities',

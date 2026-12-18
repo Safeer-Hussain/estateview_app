@@ -7,7 +7,9 @@ import '../services/ar_spatial_service.dart';
 import '../services/connectivity_service.dart';
 import '../services/gltf_binary_serializer.dart';
 import '../services/preferences_service.dart';
+import '../services/solar_ephemeris_service.dart';
 import '../services/spatial_archive_export_service.dart';
+import '../services/sunlight_ray_tracer.dart';
 import '../services/usdz_archive_serializer.dart';
 import '../theme/theme_cubit.dart';
 import '../../data/repositories/property_repository.dart';
@@ -19,6 +21,7 @@ import '../../presentation/discovery/bloc/property_catalog_bloc.dart';
 import '../../presentation/neighborhood/bloc/neighborhood_cubit.dart';
 import '../../presentation/ar_scanner/bloc/ar_spatial_bloc.dart';
 import '../../presentation/ar_scanner/bloc/furniture_staging_cubit.dart';
+import '../../presentation/ar_scanner/bloc/sunlight_simulator_cubit.dart';
 import '../../presentation/roi_analyzer/bloc/mortgage_roi_cubit.dart';
 import '../../presentation/ai_concierge/bloc/ai_concierge_cubit.dart';
 
@@ -37,6 +40,10 @@ Future<void> setupLocator() async {
   sl.registerLazySingleton<PreferencesService>(() => PreferencesService(sl()));
   sl.registerLazySingleton<ConnectivityService>(() => ConnectivityService());
   sl.registerLazySingleton<ArSpatialService>(() => ArSpatialService());
+  sl.registerLazySingleton<SolarEphemerisService>(
+    () => SolarEphemerisService(),
+  );
+  sl.registerLazySingleton<SunlightRayTracer>(() => SunlightRayTracer());
   sl.registerLazySingleton<GltfBinarySerializer>(() => GltfBinarySerializer());
   sl.registerLazySingleton<UsdzArchiveSerializer>(
     () => UsdzArchiveSerializer(),
@@ -72,6 +79,9 @@ Future<void> setupLocator() async {
         ArSpatialBloc(sl(), sl(), exportService: sl(), archiveRepository: sl()),
   );
   sl.registerFactory<FurnitureStagingCubit>(() => FurnitureStagingCubit(sl()));
+  sl.registerFactory<SunlightSimulatorCubit>(
+    () => SunlightSimulatorCubit(ephemeris: sl(), rayTracer: sl()),
+  );
   sl.registerFactory<MortgageRoiCubit>(() => MortgageRoiCubit());
   sl.registerFactory<AiConciergeCubit>(
     () => AiConciergeCubit(sl(), sl(), sl(), sl()),

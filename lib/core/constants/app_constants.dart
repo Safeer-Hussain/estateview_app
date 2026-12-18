@@ -1,7 +1,7 @@
 class AppConstants {
   static const String appName = 'EstateView';
   static const String appTagline = 'Architectural PropTech & Spatial Studio';
-  static const String appVersion = 'v1.4.4-flagship';
+  static const String appVersion = 'v1.4.5-flagship';
 
   // Navigation Keys & Hero Tags
   static const String fabPropertyScheduleTour = 'fab_property_schedule_tour';
@@ -16,6 +16,7 @@ class AppConstants {
   static const String fabArStageFurniture = 'fab_ar_stage_furniture';
   static const String fabArClearStaging = 'fab_ar_clear_staging';
   static const String fabArExport3dArchive = 'fab_ar_export_3d_archive';
+  static const String fabArToggleSunlightPlay = 'fab_ar_toggle_sunlight_play';
 
   // Method Channels
   static const String arSpatialMethodChannel =

@@ -3,7 +3,9 @@ import 'package:estate_view_app/core/services/ar_spatial_service.dart';
 import 'package:estate_view_app/core/services/connectivity_service.dart';
 import 'package:estate_view_app/core/services/gltf_binary_serializer.dart';
 import 'package:estate_view_app/core/services/preferences_service.dart';
+import 'package:estate_view_app/core/services/solar_ephemeris_service.dart';
 import 'package:estate_view_app/core/services/spatial_archive_export_service.dart';
+import 'package:estate_view_app/core/services/sunlight_ray_tracer.dart';
 import 'package:estate_view_app/core/services/usdz_archive_serializer.dart';
 import 'package:estate_view_app/core/theme/theme_cubit.dart';
 import 'package:estate_view_app/data/repositories/ar_measurement_repository.dart';
@@ -14,6 +16,7 @@ import 'package:estate_view_app/data/repositories/spatial_archive_repository.dar
 import 'package:estate_view_app/presentation/ai_concierge/bloc/ai_concierge_cubit.dart';
 import 'package:estate_view_app/presentation/ar_scanner/bloc/ar_spatial_bloc.dart';
 import 'package:estate_view_app/presentation/ar_scanner/bloc/furniture_staging_cubit.dart';
+import 'package:estate_view_app/presentation/ar_scanner/bloc/sunlight_simulator_cubit.dart';
 import 'package:estate_view_app/presentation/discovery/bloc/property_catalog_bloc.dart';
 import 'package:estate_view_app/presentation/neighborhood/bloc/neighborhood_cubit.dart';
 import 'package:estate_view_app/presentation/roi_analyzer/bloc/mortgage_roi_cubit.dart';
@@ -47,6 +50,10 @@ Future<void> setupTestLocator() async {
   sl.registerLazySingleton<PreferencesService>(() => PreferencesService(sl()));
   sl.registerLazySingleton<ConnectivityService>(() => ConnectivityService());
   sl.registerLazySingleton<ArSpatialService>(() => ArSpatialService());
+  sl.registerLazySingleton<SolarEphemerisService>(
+    () => SolarEphemerisService(),
+  );
+  sl.registerLazySingleton<SunlightRayTracer>(() => SunlightRayTracer());
   sl.registerLazySingleton<GltfBinarySerializer>(() => GltfBinarySerializer());
   sl.registerLazySingleton<UsdzArchiveSerializer>(
     () => UsdzArchiveSerializer(),
@@ -67,6 +74,9 @@ Future<void> setupTestLocator() async {
         ArSpatialBloc(sl(), sl(), exportService: sl(), archiveRepository: sl()),
   );
   sl.registerFactory<FurnitureStagingCubit>(() => FurnitureStagingCubit(sl()));
+  sl.registerFactory<SunlightSimulatorCubit>(
+    () => SunlightSimulatorCubit(ephemeris: sl(), rayTracer: sl()),
+  );
   sl.registerFactory<MortgageRoiCubit>(() => MortgageRoiCubit());
   sl.registerFactory<AiConciergeCubit>(
     () => AiConciergeCubit(mockDb, sl(), sl(), sl()),

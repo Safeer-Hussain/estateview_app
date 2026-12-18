@@ -2,6 +2,15 @@
 
 All notable changes to the EstateView PropTech platform are documented in this file.
 
+## [1.4.5+4] - 2026-12-18
+
+### Added
+- Sunlight Ray-Tracing Simulator completing Phase I of the Autonomous Backlog (Sprint 05).
+- Astronomical solar ephemeris engine (`SolarEphemerisService`) computing real-time NOAA / Meeus solar elevation, true-North azimuth, declination, Equation of Time, sunrise/sunset hours, optical Air Mass, and clear-sky direct normal irradiance ($W/m^2$ and Lux).
+- Geometric floorplan ray-caster (`SunlightRayTracer`) projecting window aperture sunbeam ingress frustums clipped against interior partition walls via exact ray-segment intersection, alongside architectural partition and staged 3D furniture umbra shadow hulls.
+- Interactive 60 FPS `SunlightSimulatorCubit` and `SunlightRayTraceViewport` / `SunlightOverlayPainter` integrating time-of-day scrubber (`05:00` - `21:00`), smooth 60 FPS play/pause sun-path orbit animation, astronomical season chips (Spring, Summer, Autumn, Winter), plot compass rotation control, and per-hotspot illuminance & solar gain telemetry across both `ArScannerView` (`Sunlight` viewport mode) and `RoomHotspotCanvas` / `PropertyDetailView`.
+- Comprehensive astronomical ephemeris unit tests, ray-traced shadow geometry tests, and `800x360` landscape 60 FPS animation performance benchmark tests.
+
 ## [1.4.4+3] - 2026-11-26
 
 ### Added

@@ -31,10 +31,10 @@ This backlog outlines 25 production sprints for continued autonomous evolution o
 - [x] Add integration test verifying glTF node hierarchy and vertex counts.
 
 ### Sprint 05: Sunlight Ray-Tracing Simulator
-- [ ] Integrate astronomical solar elevation and azimuth calculation library.
-- [ ] Compute shadow projection onto room floorplans based on window placement and hour of day.
-- [ ] Add interactive time-of-day slider animating sunbeam ingress through floorplan hotspots.
-- [ ] Verify 800x360 landscape performance under 60 FPS animation.
+- [x] Integrate astronomical solar elevation and azimuth calculation library.
+- [x] Compute shadow projection onto room floorplans based on window placement and hour of day.
+- [x] Add interactive time-of-day slider animating sunbeam ingress through floorplan hotspots.
+- [x] Verify 800x360 landscape performance under 60 FPS animation.
 
 ---
 

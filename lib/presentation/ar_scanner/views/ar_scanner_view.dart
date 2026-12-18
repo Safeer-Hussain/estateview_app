@@ -6,6 +6,7 @@ import '../../../core/utils/app_feedback.dart';
 import '../../discovery/bloc/property_catalog_bloc.dart';
 import '../bloc/ar_spatial_bloc.dart';
 import '../bloc/furniture_staging_cubit.dart';
+import '../bloc/sunlight_simulator_cubit.dart';
 import '../widgets/furniture_catalog_sheet.dart';
 import '../widgets/furniture_staging_canvas.dart';
 import '../widgets/point_cloud_visualizer.dart';
@@ -13,6 +14,8 @@ import '../widgets/room_enclosure_visualizer.dart';
 import '../widgets/solar_azimuth_gauge.dart';
 import '../widgets/spatial_archive_share_sheet.dart';
 import '../widgets/spatial_viewport_canvas.dart';
+import '../widgets/sunlight_ray_trace_canvas.dart';
+import '../../../data/models/sunlight_simulation_model.dart';
 
 class ArScannerView extends StatefulWidget {
   const ArScannerView({super.key});
@@ -27,6 +30,7 @@ class _ArScannerViewState extends State<ArScannerView> {
   );
   String _selectedPropertyId = 'prop-lahore-01';
   bool _isStagingActive = false;
+  bool _isSunlightActive = false;
 
   @override
   void initState() {
@@ -260,7 +264,9 @@ class _ArScannerViewState extends State<ArScannerView> {
               flex: 6,
               child: Stack(
                 children: [
-                  if (_isStagingActive)
+                  if (_isSunlightActive)
+                    _buildSunlightViewport(context, state)
+                  else if (_isStagingActive)
                     BlocBuilder<FurnitureStagingCubit, FurnitureStagingState>(
                       builder: (context, stagingState) {
                         return FurnitureStagingCanvas(
@@ -340,9 +346,9 @@ class _ArScannerViewState extends State<ArScannerView> {
                       ),
                     ),
 
-                    // Raycast Distance Badge
+                    // Raycast Distance Badge (elevated above mode selector pill bar)
                     Positioned(
-                      bottom: 12,
+                      bottom: 54,
                       left: 12,
                       child: Container(
                         padding: const EdgeInsets.symmetric(
@@ -376,11 +382,15 @@ class _ArScannerViewState extends State<ArScannerView> {
                     ),
                   ],
 
-                  // Viewport Mode Switcher Pill
+                  // Viewport Mode Switcher Pill (horizontally scrollable for zero overflow)
                   Positioned(
-                    bottom: 12,
-                    right: 12,
-                    child: _buildViewportModeSelector(context, colors, state),
+                    bottom: 8,
+                    left: 8,
+                    right: 8,
+                    child: Align(
+                      alignment: Alignment.bottomRight,
+                      child: _buildViewportModeSelector(context, colors, state),
+                    ),
                   ),
                 ],
               ),
@@ -391,9 +401,15 @@ class _ArScannerViewState extends State<ArScannerView> {
               flex: 4,
               child: Container(
                 color: colors.surface,
-                child: _isStagingActive
-                    ? _buildStagingBottomPanel(context, colors)
-                    : _buildMeasurementBottomPanel(context, colors, state),
+                child: _isSunlightActive
+                    ? _buildSunlightBottomPanel(context, colors, state)
+                    : (_isStagingActive
+                          ? _buildStagingBottomPanel(context, colors)
+                          : _buildMeasurementBottomPanel(
+                              context,
+                              colors,
+                              state,
+                            )),
               ),
             ),
           ],
@@ -403,9 +419,11 @@ class _ArScannerViewState extends State<ArScannerView> {
         Positioned(
           right: 16,
           bottom: 16,
-          child: _isStagingActive
-              ? _buildStagingFabBar(context, colors, state)
-              : _buildMeasurementFabBar(context, colors, state),
+          child: _isSunlightActive
+              ? _buildSunlightFabBar(context, colors)
+              : (_isStagingActive
+                    ? _buildStagingFabBar(context, colors, state)
+                    : _buildMeasurementFabBar(context, colors, state)),
         ),
       ],
     );
@@ -692,7 +710,9 @@ class _ArScannerViewState extends State<ArScannerView> {
           flex: 6,
           child: Stack(
             children: [
-              if (_isStagingActive)
+              if (_isSunlightActive)
+                _buildSunlightViewport(context, state)
+              else if (_isStagingActive)
                 BlocBuilder<FurnitureStagingCubit, FurnitureStagingState>(
                   builder: (context, stagingState) {
                     return FurnitureStagingCanvas(
@@ -771,12 +791,16 @@ class _ArScannerViewState extends State<ArScannerView> {
               ],
               Positioned(
                 bottom: 8,
+                left: 8,
                 right: 8,
-                child: _buildViewportModeSelector(
-                  context,
-                  colors,
-                  state,
-                  isLandscape: true,
+                child: Align(
+                  alignment: Alignment.bottomRight,
+                  child: _buildViewportModeSelector(
+                    context,
+                    colors,
+                    state,
+                    isLandscape: true,
+                  ),
                 ),
               ),
             ],
@@ -788,9 +812,11 @@ class _ArScannerViewState extends State<ArScannerView> {
         // Right Pane: Metrics & Actions
         Expanded(
           flex: 5,
-          child: _isStagingActive
-              ? _buildLandscapeStagingPane(context, colors, state)
-              : _buildLandscapeMeasurementPane(context, colors, state),
+          child: _isSunlightActive
+              ? _buildLandscapeSunlightPane(context, colors, state)
+              : (_isStagingActive
+                    ? _buildLandscapeStagingPane(context, colors, state)
+                    : _buildLandscapeMeasurementPane(context, colors, state)),
         ),
       ],
     );
@@ -1005,9 +1031,18 @@ class _ArScannerViewState extends State<ArScannerView> {
     ArSpatialState state, {
     bool isLandscape = false,
   }) {
-    final isEnclosure = state.isEnclosureActive && !_isStagingActive;
-    final isLidar = state.isLidarActive && !isEnclosure && !_isStagingActive;
-    final isPlanar = !state.isLidarActive && !isEnclosure && !_isStagingActive;
+    final isEnclosure =
+        state.isEnclosureActive && !_isStagingActive && !_isSunlightActive;
+    final isLidar =
+        state.isLidarActive &&
+        !isEnclosure &&
+        !_isStagingActive &&
+        !_isSunlightActive;
+    final isPlanar =
+        !state.isLidarActive &&
+        !isEnclosure &&
+        !_isStagingActive &&
+        !_isSunlightActive;
 
     return Container(
       padding: const EdgeInsets.all(4),
@@ -1016,78 +1051,338 @@ class _ArScannerViewState extends State<ArScannerView> {
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: colors.outlineVariant),
       ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          _buildModeButton(
-            context,
-            colors,
-            label: '2D Planar',
-            icon: Icons.grid_view_outlined,
-            isSelected: isPlanar,
-            onTap: () {
-              setState(() => _isStagingActive = false);
-              context.read<ArSpatialBloc>().add(
-                const ToggleLidarPointCloudEvent(false),
-              );
-              context.read<ArSpatialBloc>().add(
-                const ToggleRoomEnclosureEvent(false),
-              );
-            },
-          ),
-          const SizedBox(width: 4),
-          _buildModeButton(
-            context,
-            colors,
-            label: '3D LiDAR',
-            icon: Icons.blur_on_outlined,
-            isSelected: isLidar,
-            onTap: () {
-              setState(() => _isStagingActive = false);
-              context.read<ArSpatialBloc>().add(
-                const ToggleRoomEnclosureEvent(false),
-              );
-              context.read<ArSpatialBloc>().add(
-                const ToggleLidarPointCloudEvent(true),
-              );
-            },
-          ),
-          const SizedBox(width: 4),
-          _buildModeButton(
-            context,
-            colors,
-            label: '3D Enclosure',
-            icon: Icons.architecture_outlined,
-            isSelected: isEnclosure,
-            onTap: () {
-              setState(() => _isStagingActive = false);
-              context.read<ArSpatialBloc>().add(
-                const ToggleLidarPointCloudEvent(false),
-              );
-              context.read<ArSpatialBloc>().add(
-                const ToggleRoomEnclosureEvent(true),
-              );
-            },
-          ),
-          const SizedBox(width: 4),
-          _buildModeButton(
-            context,
-            colors,
-            label: '3D Staging',
-            icon: Icons.chair_outlined,
-            isSelected: _isStagingActive,
-            onTap: () {
-              setState(() => _isStagingActive = true);
-              context.read<ArSpatialBloc>().add(
-                const ToggleLidarPointCloudEvent(false),
-              );
-              context.read<ArSpatialBloc>().add(
-                const ToggleRoomEnclosureEvent(false),
-              );
-            },
-          ),
-        ],
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        physics: const ClampingScrollPhysics(),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _buildModeButton(
+              context,
+              colors,
+              label: '2D Planar',
+              icon: Icons.grid_view_outlined,
+              isSelected: isPlanar,
+              onTap: () {
+                setState(() {
+                  _isStagingActive = false;
+                  _isSunlightActive = false;
+                });
+                context.read<ArSpatialBloc>().add(
+                  const ToggleLidarPointCloudEvent(false),
+                );
+                context.read<ArSpatialBloc>().add(
+                  const ToggleRoomEnclosureEvent(false),
+                );
+              },
+            ),
+            const SizedBox(width: 4),
+            _buildModeButton(
+              context,
+              colors,
+              label: '3D LiDAR',
+              icon: Icons.blur_on_outlined,
+              isSelected: isLidar,
+              onTap: () {
+                setState(() {
+                  _isStagingActive = false;
+                  _isSunlightActive = false;
+                });
+                context.read<ArSpatialBloc>().add(
+                  const ToggleRoomEnclosureEvent(false),
+                );
+                context.read<ArSpatialBloc>().add(
+                  const ToggleLidarPointCloudEvent(true),
+                );
+              },
+            ),
+            const SizedBox(width: 4),
+            _buildModeButton(
+              context,
+              colors,
+              label: '3D Enclosure',
+              icon: Icons.architecture_outlined,
+              isSelected: isEnclosure,
+              onTap: () {
+                setState(() {
+                  _isStagingActive = false;
+                  _isSunlightActive = false;
+                });
+                context.read<ArSpatialBloc>().add(
+                  const ToggleLidarPointCloudEvent(false),
+                );
+                context.read<ArSpatialBloc>().add(
+                  const ToggleRoomEnclosureEvent(true),
+                );
+              },
+            ),
+            const SizedBox(width: 4),
+            _buildModeButton(
+              context,
+              colors,
+              label: '3D Staging',
+              icon: Icons.chair_outlined,
+              isSelected: _isStagingActive && !_isSunlightActive,
+              onTap: () {
+                setState(() {
+                  _isStagingActive = true;
+                  _isSunlightActive = false;
+                });
+                context.read<ArSpatialBloc>().add(
+                  const ToggleLidarPointCloudEvent(false),
+                );
+                context.read<ArSpatialBloc>().add(
+                  const ToggleRoomEnclosureEvent(false),
+                );
+              },
+            ),
+            const SizedBox(width: 4),
+            _buildModeButton(
+              context,
+              colors,
+              label: 'Sunlight',
+              icon: Icons.wb_sunny_outlined,
+              isSelected: _isSunlightActive,
+              onTap: () {
+                setState(() {
+                  _isStagingActive = false;
+                  _isSunlightActive = true;
+                });
+                context.read<ArSpatialBloc>().add(
+                  const ToggleLidarPointCloudEvent(false),
+                );
+                context.read<ArSpatialBloc>().add(
+                  const ToggleRoomEnclosureEvent(false),
+                );
+              },
+            ),
+          ],
+        ),
       ),
+    );
+  }
+
+  Widget _buildSunlightViewport(BuildContext context, ArSpatialState state) {
+    return BlocBuilder<SunlightSimulatorCubit, SunlightSimulatorState>(
+      builder: (context, sunState) {
+        final stagingItems = context
+            .watch<FurnitureStagingCubit>()
+            .state
+            .placedItems;
+        return SunlightRayTraceViewport(
+          roomPolygon: state.anchors,
+          enclosure: state.roomEnclosure,
+          stagedFurniture: stagingItems,
+          latitudeDeg: sunState.latitudeDeg,
+          longitudeDeg: sunState.longitudeDeg,
+          season: sunState.season,
+          hourOfDay: sunState.hourOfDay,
+          buildingRotationDeg: sunState.buildingRotationDeg,
+          isPlaying: sunState.isPlaying,
+          onHourChanged: (h) =>
+              context.read<SunlightSimulatorCubit>().setHourOfDay(h),
+          onTogglePlay: () => context.read<SunlightSimulatorCubit>().setPlaying(
+            !sunState.isPlaying,
+          ),
+          onSeasonChanged: (s) =>
+              context.read<SunlightSimulatorCubit>().setSeason(s),
+          onRotationChanged: (deg) =>
+              context.read<SunlightSimulatorCubit>().setBuildingRotation(deg),
+        );
+      },
+    );
+  }
+
+  Widget _buildSunlightFabBar(BuildContext context, ColorScheme colors) {
+    return BlocBuilder<SunlightSimulatorCubit, SunlightSimulatorState>(
+      builder: (context, sunState) {
+        return FloatingActionButton.extended(
+          heroTag: AppConstants.fabArToggleSunlightPlay,
+          backgroundColor: colors.primary,
+          foregroundColor: colors.onPrimary,
+          onPressed: () {
+            context.read<SunlightSimulatorCubit>().setPlaying(
+              !sunState.isPlaying,
+            );
+          },
+          icon: Icon(
+            sunState.isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded,
+            size: 20,
+          ),
+          label: Text(
+            sunState.isPlaying ? 'Pause Sun Path' : 'Animate 60 FPS Sun',
+            style: const TextStyle(fontWeight: FontWeight.w700),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildSunlightBottomPanel(
+    BuildContext context,
+    ColorScheme colors,
+    ArSpatialState state,
+  ) {
+    return BlocBuilder<SunlightSimulatorCubit, SunlightSimulatorState>(
+      builder: (context, sunState) {
+        final pos = sunState.solarPosition;
+        return SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 80),
+          child: _buildSunlightAnalyticsBody(context, colors, sunState, pos),
+        );
+      },
+    );
+  }
+
+  Widget _buildLandscapeSunlightPane(
+    BuildContext context,
+    ColorScheme colors,
+    ArSpatialState state,
+  ) {
+    return BlocBuilder<SunlightSimulatorCubit, SunlightSimulatorState>(
+      builder: (context, sunState) {
+        final pos = sunState.solarPosition;
+        return SingleChildScrollView(
+          physics: const ClampingScrollPhysics(),
+          padding: const EdgeInsets.all(12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _buildSunlightAnalyticsBody(context, colors, sunState, pos),
+              const SizedBox(height: 10),
+              ElevatedButton.icon(
+                onPressed: () {
+                  context.read<SunlightSimulatorCubit>().setPlaying(
+                    !sunState.isPlaying,
+                  );
+                },
+                icon: Icon(
+                  sunState.isPlaying
+                      ? Icons.pause_rounded
+                      : Icons.play_arrow_rounded,
+                  size: 16,
+                ),
+                label: Text(
+                  sunState.isPlaying ? 'Pause Sun Path' : 'Animate 60 FPS Sun',
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildSunlightAnalyticsBody(
+    BuildContext context,
+    ColorScheme colors,
+    SunlightSimulatorState sunState,
+    SolarPosition pos,
+  ) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: _buildMetricTile(
+                context,
+                colors,
+                title: 'Solar Altitude & Azimuth',
+                primaryValue: '${pos.elevationDeg.toStringAsFixed(1)}° Elev',
+                secondaryValue:
+                    'Azimuth ${pos.azimuthDeg.toStringAsFixed(1)}° True North',
+                icon: Icons.wb_sunny_outlined,
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: _buildMetricTile(
+                context,
+                colors,
+                title: 'Direct Solar Irradiance',
+                primaryValue:
+                    '${pos.directNormalIrradianceWm2.toStringAsFixed(0)} W/m2',
+                secondaryValue:
+                    'Outdoor ${(pos.estimatedOutdoorLux / 1000).toStringAsFixed(1)}k Lux',
+                icon: Icons.flare_outlined,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          decoration: BoxDecoration(
+            color: colors.surfaceContainer,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: colors.outlineVariant),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Astronomical Season (${sunState.season.fullLabel})',
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  color: colors.onSurface,
+                ),
+              ),
+              const SizedBox(height: 6),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: SolarSeason.values.map((s) {
+                    final sel = sunState.season == s;
+                    return Padding(
+                      padding: const EdgeInsets.only(right: 6),
+                      child: ChoiceChip(
+                        label: Text(
+                          s.shortLabel,
+                          style: const TextStyle(fontSize: 10),
+                        ),
+                        selected: sel,
+                        selectedColor: colors.primaryContainer,
+                        onSelected: (v) {
+                          if (v) {
+                            context.read<SunlightSimulatorCubit>().setSeason(s);
+                          }
+                        },
+                      ),
+                    );
+                  }).toList(),
+                ),
+              ),
+              const SizedBox(height: 6),
+              Row(
+                children: [
+                  Icon(Icons.explore_outlined, size: 15, color: colors.primary),
+                  const SizedBox(width: 6),
+                  Text(
+                    'Plot Orientation: ${sunState.buildingRotationDeg.toStringAsFixed(0)}°',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: colors.onSurface,
+                    ),
+                  ),
+                  Expanded(
+                    child: Slider(
+                      value: sunState.buildingRotationDeg,
+                      min: 0.0,
+                      max: 355.0,
+                      onChanged: (deg) => context
+                          .read<SunlightSimulatorCubit>()
+                          .setBuildingRotation(deg),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 
